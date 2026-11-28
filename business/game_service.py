@@ -3,15 +3,17 @@ from datetime import datetime
 from business.dtos import GameDTO, to_player_dto
 from business.elo import rating_change
 from business.errors import BusinessError, NotFoundError
+from persistence.data_access import GameRepository, PlayerRepository
 from persistence.entities import Game
 
 WINNING_GOALS = 10
 
 
 class GameService:
-    def __init__(self, players, games):
-        self.players = players
-        self.games = games
+    def __init__(self, session):
+        self.session = session
+        self.players = PlayerRepository(session)
+        self.games = GameRepository(session)
 
     def create_game(self, player_a_id, player_b_id, goals_a, goals_b, played_at=None):
         player_a, player_b = self._get_players(player_a_id, player_b_id)
@@ -33,7 +35,7 @@ class GameService:
         player_b.games_played += 1
 
         self.games.add(game)
-        self.games.save()
+        self.session.commit()
         return to_game_dto(game)
 
     def update_game(self, game_id, goals_a, goals_b):
@@ -47,7 +49,7 @@ class GameService:
         game.player_b.elo = game.elo_b_before
         adjust_elo(game)
 
-        self.games.save()
+        self.session.commit()
         return to_game_dto(game)
 
     def delete_game(self, game_id):
@@ -60,7 +62,7 @@ class GameService:
         game.player_b.games_played -= 1
 
         self.games.delete(game)
-        self.games.save()
+        self.session.commit()
 
     def last_game(self):
         game = self.games.last()

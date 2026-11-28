@@ -2,15 +2,14 @@ from fastapi import APIRouter, Depends
 
 from business.departments import DEPARTMENTS
 from business.player_service import PlayerService
-from persistence.data_access import PlayerRepository
 from persistence.database import get_session
-from service.messages import PlayerCreate, PlayerResponse, PlayerUpdate
+from service.messages import ERROR_RESPONSES, PlayerCreate, PlayerResponse, PlayerUpdate
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", responses=ERROR_RESPONSES)
 
 
 def get_player_service(session=Depends(get_session)):
-    return PlayerService(PlayerRepository(session))
+    return PlayerService(session)
 
 
 @router.get("/ranking")

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from business.errors import BusinessError
-from main import business_error_handler
+from service.error_handler import business_error_handler
 
 
 def test_business_error_wird_zu_400():

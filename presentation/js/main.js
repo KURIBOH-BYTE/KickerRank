@@ -41,10 +41,16 @@ function showErrors(listSelector, errors) {
 // ---------- Ranking and player dropdowns ----------
 
 function fetchRanking() {
-    $.getJSON("/api/ranking").done(function (players) {
-        renderRanking(players);
-        fillPlayersInDropdown(players);
-    });
+    $.getJSON("/api/ranking")
+        .done(function (players) {
+            renderRanking(players);
+            fillPlayersInDropdown(players);
+        })
+        .fail(function () {
+            $("#ranking-table-body").html(
+                `<tr><td colspan="6">Could not load the ranking. Please try again later.</td></tr>`
+            );
+        });
 }
 
 function renderRanking(players) {

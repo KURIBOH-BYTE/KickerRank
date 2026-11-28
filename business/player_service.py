@@ -1,14 +1,16 @@
 from business.departments import DEPARTMENTS, is_valid_department
 from business.dtos import to_player_dto
 from business.errors import BusinessError, NotFoundError
+from persistence.data_access import PlayerRepository
 from persistence.entities import Player
 
 MAX_NAME_LENGTH = 50
 
 
 class PlayerService:
-    def __init__(self, players):
-        self.players = players
+    def __init__(self, session):
+        self.session = session
+        self.players = PlayerRepository(session)
 
     def ranking(self):
         result = []
@@ -26,7 +28,7 @@ class PlayerService:
         check_name_is_free(self.players, first_name, last_name)
 
         player = self.players.add(Player(first_name=first_name, last_name=last_name, department=department))
-        self.players.save()
+        self.session.commit()
         return to_player_dto(player)
 
     def all_players(self):
@@ -51,7 +53,7 @@ class PlayerService:
         player.last_name = last_name
         player.department = department
         player.active = active
-        self.players.save()
+        self.session.commit()
         return to_player_dto(player)
 
 

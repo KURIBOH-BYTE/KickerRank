@@ -3,12 +3,11 @@ import pytest
 from business.dtos import PlayerDTO
 from business.errors import BusinessError, NotFoundError
 from business.player_service import PlayerService
-from persistence.data_access import PlayerRepository
 
 
 @pytest.fixture
 def service(session):
-    return PlayerService(PlayerRepository(session))
+    return PlayerService(session)
 
 
 def test_spieler_anlegen(service):
@@ -51,7 +50,7 @@ def test_rangliste_nach_elo(service):
     anna = service.create_player("Anna", "Keller", "HR")
     tim = service.create_player("Tim", "Brunner", "Support")
     service.players.find(anna.id).elo = 1250
-    service.players.save()
+    service.session.commit()
 
     assert [player.id for player in service.ranking()] == [anna.id, tim.id]
 
@@ -67,7 +66,7 @@ def test_aenderung_am_dto_aendert_datenbank_nicht(service):
     player = service.create_player("Anna", "Keller", "HR")
 
     player.elo = 9999
-    service.players.save()
+    service.session.commit()
 
     assert service.ranking()[0].elo == 1200
 
@@ -84,7 +83,7 @@ def test_spieler_umbenennen(service):
 def test_umbenennen_behaelt_elo_und_spiele(service):
     anna = service.create_player("Anna", "Keller", "HR")
     service.players.find(anna.id).elo = 1250
-    service.players.save()
+    service.session.commit()
 
     updated = service.update_player(anna.id, "Anna", "Meier", "HR", True)
 

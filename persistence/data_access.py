@@ -32,9 +32,6 @@ class PlayerRepository:
         self.session.flush()
         return player
 
-    def save(self):
-        self.session.commit()
-
 
 class GameRepository:
     def __init__(self, session):
@@ -54,6 +51,4 @@ class GameRepository:
 
     def delete(self, game):
         self.session.delete(game)
-
-    def save(self):
-        self.session.commit()
+        self.session.flush()
