@@ -1,10 +1,10 @@
-# Kicker-Liga
+# KickerRank
 
 Web-Applikation für Tischkicker-Spiele (1 vs 1) im Büro mit einer Elo-Rangliste wie im Schach.
 
 Projektarbeit im Modul *Webbasierte Anwendungen*, FHNW, HS2026.
 
-**Gruppe:**   Fabrice Balzan, Ryo Flückiger, Ryan Wolf
+**Gruppe:**   Fabrice Balzan, Roy Flückiger, Ryan Wolf
 
 ---
 
@@ -30,7 +30,7 @@ Projektarbeit im Modul *Webbasierte Anwendungen*, FHNW, HS2026.
 
 ## Szenario
 
-Im Büro steht ein Tischkicker, und jeder behauptet, der Beste zu sein. Die Kicker-Liga erfasst die Spiele und berechnet eine faire Rangliste.
+Im Büro steht ein Tischkicker, und jeder behauptet, der Beste zu sein. KickerRank erfasst die Spiele und berechnet eine faire Rangliste.
 
 - Jeder Spieler startet mit **1200 Elo-Punkten**.
 - Nach einem Spiel gibt man nur ein, **wer gegen wen** gespielt hat und **wie es ausging** (z. B. 10 : 7).
@@ -45,6 +45,7 @@ Im Büro steht ein Tischkicker, und jeder behauptet, der Beste zu sein. Die Kick
 | Letztes Spiel korrigieren (Resultat ändern), Elo wird neu berechnet | Update |
 | Letztes Spiel löschen, Elo wird zurückgesetzt | Delete |
 | Spieler anlegen (Name, Abteilung) | Create |
+| Spieler bearbeiten (Name, Abteilung, aktiv/inaktiv) | Update |
 
 ---
 
@@ -80,11 +81,11 @@ Danach im Browser öffnen: **<http://localhost:8000>**
 
 - Stoppen: `Ctrl + C` im Terminal.
 - Die Oberfläche lädt jQuery von einem CDN, braucht also eine Internetverbindung.
-- Ab Meilenstein M4 braucht die App eine laufende MySQL-Datenbank, siehe [MySQL einrichten](#mysql-einrichten).
+- Die App braucht eine laufende MySQL-Datenbank, siehe [MySQL einrichten](#mysql-einrichten). Diese zuerst einrichten, dann starten.
 
 ## MySQL einrichten
 
-Wie im Skript (Block 3) vorgesehen, speichert die App ihre Daten in **MySQL**. Benötigt ab Meilenstein M4.
+Wie im Skript (Block 3) vorgesehen, speichert die App ihre Daten in **MySQL**.
 
 **1. MySQL installieren und starten** (einmalig)
 
@@ -147,7 +148,7 @@ KickerRank/
 ├── main.py                     # Startpunkt: FastAPI-App, Router, Fehlerbehandlung, Demo-Daten beim Start
 ├── config.py                   # Zugangsdaten zur Datenbank aus .env bzw. Umgebungsvariablen
 ├── .env.example                # Vorlage für .env (die echte .env ist nicht im Repository)
-├── requirements.txt            # Abhängigkeiten (FastAPI, Uvicorn, SQLAlchemy, PyMySQL, python-dotenv, pytest, httpx)
+├── requirements.txt            # Abhängigkeiten (FastAPI, Uvicorn, SQLAlchemy, PyMySQL, cryptography, python-dotenv, pytest, httpx)
 ├── README.md                   # Diese Beschreibung
 │
 ├── docs/                       # Dokumentation, setup.sql für MySQL
@@ -168,12 +169,12 @@ KickerRank/
 │
 ├── service/                    # WEB/REST SERVICE LAYER (FastAPI)
 │   ├── messages.py             #   Messages: Pydantic-Modelle für JSON-Anfragen und -Antworten
-│   ├── player_endpoints.py     #   REST Endpoints: Rangliste, Abteilungen, Spieler anlegen, bearbeiten, löschen
+│   ├── player_endpoints.py     #   REST Endpoints: Rangliste, Abteilungen, Spieler anlegen und bearbeiten
 │   └── game_endpoints.py       #   REST Endpoints: Spiel erfassen, letztes Spiel, korrigieren, löschen
 │
 ├── business/                   # BUSINESS SERVICE LAYER (Geschäftslogik)
 │   ├── dtos.py                 #   Data Transfer Objects: PlayerDTO, GameDTO
-│   ├── player_service.py       #   Business Service: Rangliste, Spieler anlegen, bearbeiten, deaktivieren
+│   ├── player_service.py       #   Business Service: Rangliste, Spieler anlegen und bearbeiten (inkl. aktiv/inaktiv)
 │   ├── game_service.py         #   Business Service: Spiel erfassen, korrigieren, löschen, Gewinner
 │   ├── elo.py                  #   Elo-Berechnung
 │   ├── departments.py          #   feste Liste der Abteilungen
@@ -225,16 +226,16 @@ Die Anwendung ist in vier Schichten aufgeteilt. Jede Schicht ruft nur die Schich
 
 ### Ablauf einer Anfrage: «Spiel erfassen»
 
-1. **Presentation:** `main.js` liest das Formular und schickt `POST /api/spiele` mit JSON per AJAX.
-2. **Service:** `spiel_endpoints.spiel_erfassen()` erhält die Daten als Message `SpielErfassen`. FastAPI hat die Datentypen bereits geprüft.
-3. **Business:** `SpielService.spiel_erfassen()` prüft die Regeln, berechnet mit `elo.py` die Punkte und erstellt eine `Spiel`-Entity.
-4. **Persistence:** `SpielRepository` speichert Spiel und beide Spieler in **einer Transaktion**.
-5. Der Business Service gibt ein `GameDTO` zurück. Der Endpoint wandelt es in die Message `GameResponse` (JSON) um.
-6. **Presentation:** `main.js` zeigt «Roy +16 (1216), Lisa −16 (1184)» an und lädt die Rangliste neu.
+1. **Presentation:** `main.js` liest das Formular und schickt `POST /api/games` mit JSON per AJAX.
+2. **Service:** `game_endpoints.create_game()` erhält die Daten als Message `GameCreate`. FastAPI hat die Datentypen bereits geprüft.
+3. **Business:** `GameService.create_game()` prüft die Regeln, berechnet mit `elo.py` die Punkte und erstellt eine `Game`-Entität.
+4. **Persistence:** `GameRepository.add()` merkt das Spiel zum Speichern vor. Danach schreibt `GameService` mit `session.commit()` Spiel und beide Spieler in **einer Transaktion** in die Datenbank.
+5. Der Business Service gibt ein `GameDTO` zurück. Der Endpoint gibt es als Message `GameResponse` (JSON) zurück.
+6. **Presentation:** `main.js` zeigt das Resultat in der Box «Last game» an und lädt die Rangliste neu.
 
 Die Komponenten werden über **Dependency Injection** (`Depends` von FastAPI) verbunden:
-Endpoint → `SpielService` → `SpielRepository` / `SpielerRepository` → `Session`.
-Beide Repositories erhalten pro Anfrage dieselbe Session.
+Endpoint → `GameService` → `GameRepository` / `PlayerRepository` → `Session`.
+`Depends` liefert dem Service pro Anfrage eine Session. Der Service gibt sie an beide Repositories weiter und macht am Ende selbst das `commit`.
 
 ---
 
@@ -279,7 +280,7 @@ erDiagram
 | elo | Integer | NOT NULL, Start 1200 |
 | games_played | Integer | NOT NULL, Start 0 |
 | created_at | DateTime | automatisch |
-| active | Boolean | NOT NULL, Start `true`. `false` = gelöscht (ausgeblendet) |
+| active | Boolean | NOT NULL, Start `true`. `false` = inaktiv (aus Rangliste und Dropdowns ausgeblendet) |
 
 **Tabelle `game`**
 
@@ -299,7 +300,7 @@ erDiagram
 
 **Spiel erfassen**
 
-1. Spieler A und Spieler B müssen verschieden sein und existieren.
+1. Spieler A und Spieler B müssen gewählt, verschieden, vorhanden und aktiv sein.
 2. Die Tore sind ganze Zahlen; genau ein Spieler hat 10 Tore, der andere 0 bis 9.
 3. Der Gewinner ergibt sich aus den Toren.
 4. Spiel und beide Spieler werden in einer Transaktion gespeichert.
@@ -327,13 +328,13 @@ Punkteänderung:      Δ   = round(32 × (1 − E_Gewinner))
 
 1. Vor- und Nachname dürfen nicht leer sein (Leerzeichen am Anfang und Ende werden entfernt) und höchstens 50 Zeichen lang sein.
 2. Die Abteilung muss aus der festen Liste stammen (`business/departments.py`).
-3. Die Kombination aus Vor- und Nachname darf es noch nicht geben, auch nicht bei einem gelöschten Spieler. Beim Bearbeiten darf ein Spieler seinen eigenen Namen behalten.
-4. Beim Bearbeiten ändern sich nur Name und Abteilung. Elo und Anzahl Spiele entstehen aus den Spielen.
+3. Die Kombination aus Vor- und Nachname darf es noch nicht geben, auch nicht bei einem inaktiven Spieler. Beim Bearbeiten darf ein Spieler seinen eigenen Namen behalten.
+4. Beim Bearbeiten ändern sich Name, Abteilung und Status (aktiv/inaktiv). Elo und Anzahl Spiele entstehen aus den Spielen und lassen sich nicht bearbeiten.
 
-**Spieler löschen**
+**Spieler aktiv/inaktiv**
 
-1. Ein Spieler wird nicht aus der Datenbank entfernt, sondern deaktiviert (`active = false`).
-2. Gelöschte Spieler erscheinen nicht mehr in der Rangliste und in den Dropdowns und können keine neuen Spiele bestreiten.
+1. Spieler werden nie gelöscht. Statt dessen werden sie unter «Edit player» auf inaktiv gesetzt (`active = false`) und lassen sich dort jederzeit wieder aktivieren.
+2. Inaktive Spieler erscheinen nicht in der Rangliste und nicht in den Dropdowns bei «New game» und können keine neuen Spiele bestreiten.
 3. Ihre bisherigen Spiele bleiben erhalten.
 
 Verletzte Regeln führen zu einem `BusinessError` (`business/errors.py`), den die App als **HTTP 400** mit `{"error": "…"}` zurückgibt. Gibt es einen Spieler oder ein Spiel nicht, wird ein `NotFoundError` daraus, also **HTTP 404**.
@@ -347,8 +348,8 @@ Verletzte Regeln führen zu einem `BusinessError` (`business/errors.py`), den di
 | GET | `/api/ranking` | – | aktive Spieler, nach Elo sortiert |
 | GET | `/api/departments` | – | Liste der erlaubten Abteilungen |
 | POST | `/api/players` | `first_name`, `last_name`, `department` | neuer Spieler (201) |
-| PUT | `/api/players/{id}` | `first_name`, `last_name`, `department` | bearbeiteter Spieler |
-| DELETE | `/api/players/{id}` | – | leer (204), Spieler wird deaktiviert |
+| GET | `/api/players` | – | alle Spieler inkl. inaktive, nach Name sortiert (für «Edit player») |
+| PUT | `/api/players/{id}` | `first_name`, `last_name`, `department`, `active` | bearbeiteter Spieler |
 | POST | `/api/games` | `player_a_id`, `player_b_id`, `goals_a`, `goals_b` | erfasstes Spiel (201) |
 | GET | `/api/games/last` | – | neustes Spiel oder `null` |
 | PUT | `/api/games/{id}` | `goals_a`, `goals_b` | korrigiertes Spiel |
@@ -371,8 +372,8 @@ Content-Type: application/json
   "played_at": "2026-11-21T10:15:00",
   "player_a_id": 1,
   "player_b_id": 2,
-  "player_a": { "id": 1, "first_name": "Lukas", "last_name": "Müller", "department": "Development", "elo": 1275, "games_played": 5, "created_at": "…" },
-  "player_b": { "id": 2, "first_name": "Sarah", "last_name": "Meier", "department": "Marketing", "elo": 1215, "games_played": 5, "created_at": "…" },
+  "player_a": { "id": 1, "first_name": "Lukas", "last_name": "Müller", "department": "Development", "elo": 1275, "games_played": 5, "created_at": "…", "active": true },
+  "player_b": { "id": 2, "first_name": "Sarah", "last_name": "Meier", "department": "Marketing", "elo": 1215, "games_played": 5, "created_at": "…", "active": true },
   "goals_a": 10,
   "goals_b": 7,
   "elo_a_before": 1260,
@@ -389,7 +390,7 @@ Content-Type: application/json
 - **Automatische Tests:** `uv run pytest` (siehe [Tests ausführen](#tests-ausführen)).
 - **Swagger UI:** <http://localhost:8000/docs> zeigt alle Endpunkte. Jeder lässt sich dort direkt ausprobieren («Try it out»).
 - **Postman:** Anfragen wie im Beispiel oben an `http://localhost:8000/api/...` senden.
-- **Browser:** GET-Endpunkte wie <http://localhost:8000/api/rangliste> lassen sich direkt aufrufen.
+- **Browser:** GET-Endpunkte wie <http://localhost:8000/api/ranking> lassen sich direkt aufrufen.
 
 ---
 
@@ -397,9 +398,9 @@ Content-Type: application/json
 
 - **Nur 2 Tabellen, bewusst nicht vollständig normalisiert**
   - **Abteilung als Text** statt eigener Tabelle. Tippfehler verhindert eine feste Liste im Business Layer, die im GUI als Dropdown erscheint.
-  - **`elo` und `anzahl_spiele` beim Spieler** sind redundant, weil sie sich aus allen Spielen berechnen liessen. Sie werden gespeichert, damit die Rangliste mit einer einfachen Abfrage geladen werden kann.
-  - **`elo_a_vorher`, `elo_b_vorher` und `elo_aenderung` im Spiel** machen das Korrigieren und Löschen ohne Neuberechnung aller Spiele möglich.
-- **Spieler deaktivieren statt löschen:** «Delete» setzt `active = false`. Ein echtes Löschen ginge nicht sauber, weil Spiele per Fremdschlüssel auf den Spieler verweisen und das Elo der Gegner aus diesen Spielen entstanden ist. So bleiben alle Spiele und Elo-Werte stimmig, der Spieler verschwindet aber aus Rangliste und Dropdowns.
+  - **`elo` und `games_played` beim Spieler** sind redundant, weil sie sich aus allen Spielen berechnen liessen. Sie werden gespeichert, damit die Rangliste mit einer einfachen Abfrage geladen werden kann.
+  - **`elo_a_before`, `elo_b_before` und `elo_change` im Spiel** machen das Korrigieren und Löschen ohne Neuberechnung aller Spiele möglich.
+- **Spieler deaktivieren statt löschen:** Spieler lassen sich unter «Edit player» auf inaktiv setzen, aber nicht löschen. Ein echtes Löschen ginge nicht sauber, weil Spiele per Fremdschlüssel auf den Spieler verweisen und das Elo der Gegner aus diesen Spielen entstanden ist. So bleiben alle Spiele und Elo-Werte stimmig, der Spieler verschwindet aber aus Rangliste und Dropdowns und kann jederzeit wieder aktiviert werden. Ein eigener Lösch-Button mit Rückfrage wurde bewusst weggelassen, um die Oberfläche einfach zu halten.
 - **Der Gewinner wird nicht gespeichert.** Er ergibt sich aus den Toren, so können sich keine Daten widersprechen. Berechnet wird er im Business Layer (`winner()` und `loser()` in `business/game_service.py`), nicht in der Entität: Gemäss Kursunterlagen enthalten Datenobjekte keine Geschäftslogik, und «mehr Tore gewinnt» ist eine Spielregel.
 - **DTOs statt Entities nach oben:** Der Service Layer kennt keine SQLAlchemy-Objekte. Die Business Services wandeln Entitäten in DTOs (`business/dtos.py`, als `@dataclass`) um und geben nur diese zurück. Die Endpoints wandeln die DTOs in Messages um. Damit gibt es drei Arten von Datenobjekten, je eine pro Schicht (Skript Block 3, Abb. 8):
   - **Entität** (Persistence, `Player`, `Game`): mit der Datenbank verbunden, Änderungen werden beim `commit` gespeichert.
@@ -451,13 +452,13 @@ Die Persistenzschicht folgt dem Aufbau aus *Datenbanken, Kapitel 12: Datenbankan
 | ORM-Klassen mit `Mapped` und `mapped_column` | 16 | `persistence/entities.py` |
 | Zugriff über ORM-Modelle mit `select(...)` | 17 | alle Abfragen in den Repositories, kein textuelles SQL |
 | SQL Injection | 18 | Kein textuelles SQL, alle Werte über SQLAlchemy gebunden |
-| Session und `commit`, Arbeitspakete (Unit of Work) | 19–20 | `save()` in den Repositories; ein `save()` pro Arbeitspaket |
+| Session und `commit`, Arbeitspakete (Unit of Work) | 19–20 | Ein `session.commit()` pro Arbeitspaket, aufgerufen im Business Service (wie in *Webbasierte Anwendungen*, Block 3 – Einheit 3, Abschnitt 2.1.1) |
 | Lazy Loading bei `relationship()` | 22 | `game.player_a` wird erst bei Zugriff geladen |
 | Schema-Erstellung mit `inspect` und `create_all` | 25 | `init_db()` in `persistence/database.py` gibt beim Start die vorhandenen Tabellen aus und legt fehlende an |
 
 Bewusste Abweichungen:
 
-- **Session im Konstruktor statt pro Methode:** Auf Folie 13 erhält jede Repository-Methode die Session als Parameter. Hier erhält das Repository sie einmal im Konstruktor. So passt es zur Verknüpfung der Komponenten mit `Depends` (Webbasierte Anwendungen, Block 3), und der Business Layer muss die Session nicht kennen.
+- **Session im Konstruktor statt pro Methode:** Auf Folie 13 erhält jede Repository-Methode die Session als Parameter. Hier erhalten Business Services und Repositories sie einmal im Konstruktor, wie in *Webbasierte Anwendungen*, Block 3 – Einheit 3 (Abschnitte 2.1 und 3.3.2). Der Business Service erzeugt seine Repositories selbst und ruft am Ende eines Arbeitspakets `session.commit()` auf, denn die Transaktionsgrenzen sind fachlich bestimmt.
 - **Methodennamen:** `find`, `find_by_name`, `all_by_elo`, `add` entsprechen `readById`, `readPersonByName`, `readAll` und `create` aus den Folien (Python-Schreibweise, an die Fachlichkeit angepasst).
 - **Kein `rollback` bei `IntegrityError` (Folien 13, 19, 20):** Doppelte Namen fängt bereits der Business Layer mit einer verständlichen Meldung ab. Eine zweite Behandlung in der Persistenzschicht wäre doppelt. Schlägt ein `commit` trotzdem fehl, wird die Transaktion beim Schliessen der Session (`get_session`) automatisch verworfen.
 - **Kein Datenbankmigrationstool (Alembic, Folie 26):** Für den Projektumfang ohne Schemaversionen nicht nötig. Siehe Mögliche Erweiterungen.
@@ -480,10 +481,12 @@ Bewusste Abweichungen:
 _Nach den Vorgaben der FHNW für schriftliche Arbeiten ergänzen._
 
 - Schaaf, M. (2026). *Webbasierte Anwendungen, Block 3 – Einheit 1: Architekturübersicht und erster Teil Präsentationsschicht.* FHNW.
+- Schaaf, M. (2026). *Webbasierte Anwendungen, Block 3 – Einheit 2: REST-Services und die Serviceschicht* und Übung 2. FHNW.
+- Schaaf, M. (2026). *Webbasierte Anwendungen, Block 3 – Einheit 3: Business und Persistence Layer.* FHNW.
 - Boeh, R. (2026). *Datenbanken, Kapitel 11: Datenbankanbindung mit Python Teil 1* und Übung «SQL Injection». FHNW.
 - Boeh, R. (2026). *Datenbanken, Kapitel 12: Datenbankanbindung mit Python Teil 2.* FHNW.
 - FastAPI-Dokumentation: <https://fastapi.tiangolo.com/>
 - SQLAlchemy-Dokumentation: <https://docs.sqlalchemy.org/>
 - jQuery-Dokumentation: <https://api.jquery.com/>
 - Elo-Wertungssystem: <https://de.wikipedia.org/wiki/Elo-Zahl>
-- KI-Hilfsmittel: _Einsatz von Claude (Anthropic) für Ideenfindung, Entwurf und Code-Grundgerüst – Umfang hier genau beschreiben_
+- KI-Hilfsmittel: Claude (Anthropic) für Erklärungen, Code-Vorschläge, Tests und Dokumentation; GitHub Copilot für die Messages (T11). _Umfang je Gruppenmitglied ergänzen._

@@ -4,7 +4,7 @@ from business.errors import BusinessError
 from business.dtos import GameDTO, PlayerDTO
 from business.game_service import GameService, loser, winner
 from business.player_service import PlayerService
-from persistence.data_access import GameRepository, PlayerRepository
+from persistence.data_access import PlayerRepository
 from persistence.entities import Game, Player
 
 
@@ -13,13 +13,13 @@ def players(session):
     repository = PlayerRepository(session)
     for first_name, last_name in [("Anna", "Keller"), ("Tim", "Brunner")]:
         repository.add(Player(first_name=first_name, last_name=last_name, department="HR"))
-    repository.save()
+    session.commit()
     return repository
 
 
 @pytest.fixture
 def service(session, players):
-    return GameService(players, GameRepository(session))
+    return GameService(session)
 
 
 def anna_and_tim(players):
@@ -209,19 +209,19 @@ def test_service_gibt_dtos_zurueck(service, players):
     assert isinstance(service.last_game(), GameDTO)
 
 
-def test_geloeschter_spieler_kann_nicht_spielen(session, service, players):
+def test_inaktiver_spieler_kann_nicht_spielen(session, service, players):
     anna, tim = anna_and_tim(players)
-    PlayerService(players).delete_player(tim.id)
+    PlayerService(session).update_player(tim.id, "Tim", "Brunner", "HR", False)
 
     with pytest.raises(BusinessError, match="does not exist"):
         service.create_game(anna.id, tim.id, 10, 7)
 
 
-def test_spiele_eines_geloeschten_spielers_bleiben(session, service, players):
+def test_spiele_eines_inaktiven_spielers_bleiben(session, service, players):
     anna, tim = anna_and_tim(players)
     service.create_game(anna.id, tim.id, 10, 7)
 
-    PlayerService(players).delete_player(tim.id)
+    PlayerService(session).update_player(tim.id, "Tim", "Brunner", "HR", False)
 
     assert session.query(Game).count() == 1
     assert service.last_game().player_b.first_name == "Tim"

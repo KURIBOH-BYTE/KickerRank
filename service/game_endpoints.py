@@ -1,15 +1,14 @@
 from fastapi import APIRouter, Depends
 
 from business.game_service import GameService
-from persistence.data_access import GameRepository, PlayerRepository
 from persistence.database import get_session
-from service.messages import GameCreate, GameResponse, ResultUpdate
+from service.messages import ERROR_RESPONSES, GameCreate, GameResponse, ResultUpdate
 
-router = APIRouter(prefix="/api/games")
+router = APIRouter(prefix="/api/games", responses=ERROR_RESPONSES)
 
 
 def get_game_service(session=Depends(get_session)):
-    return GameService(PlayerRepository(session), GameRepository(session))
+    return GameService(session)
 
 
 @router.post("", status_code=201)

@@ -2,14 +2,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 
 from business.db_entries import insert_db_entries
-from business.errors import BusinessError, NotFoundError
+from business.errors import BusinessError
 from persistence.database import SessionLocal, init_db
 from service import game_endpoints, player_endpoints
+from service.error_handler import business_error_handler, validation_error_handler
 
 
 @asynccontextmanager
@@ -20,13 +21,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
-async def business_error_handler(request: Request, error: BusinessError):
-    status_code = 404 if isinstance(error, NotFoundError) else 400
-    return JSONResponse(status_code=status_code, content={"error": str(error)})
-
-
 app = FastAPI(title="KickerRank", lifespan=lifespan)
 app.add_exception_handler(BusinessError, business_error_handler)
+app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.include_router(player_endpoints.router)
 app.include_router(game_endpoints.router)
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "presentation", html=True), name="presentation")

@@ -5,14 +5,14 @@ from persistence.entities import Game, Player
 def add_player(repository, first_name, last_name, elo=1200):
     player = repository.add(Player(first_name=first_name, last_name=last_name,
                                    department="Development", elo=elo))
-    repository.save()
+    repository.session.commit()
     return player
 
 
 def add_game(repository, player_a, player_b, goals_a=10, goals_b=7):
     game = repository.add(Game(player_a=player_a, player_b=player_b, goals_a=goals_a, goals_b=goals_b,
                                elo_a_before=player_a.elo, elo_b_before=player_b.elo, elo_change=16))
-    repository.save()
+    repository.session.commit()
     return game
 
 
@@ -67,7 +67,7 @@ def test_speichern_aendert_spieler(session):
     anna = add_player(players, "Anna", "Keller")
 
     anna.elo = 1250
-    players.save()
+    session.commit()
     session.expire_all()
 
     assert players.find(anna.id).elo == 1250
@@ -103,7 +103,7 @@ def test_loeschen(session):
     game = add_game(games, add_player(players, "Anna", "Keller"), add_player(players, "Tim", "Brunner"))
 
     games.delete(game)
-    games.save()
+    session.commit()
 
     assert games.last() is None
     assert len(players.all_by_elo()) == 2

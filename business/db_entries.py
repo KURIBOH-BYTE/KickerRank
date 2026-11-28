@@ -2,7 +2,6 @@ from datetime import datetime
 
 from business.game_service import GameService
 from business.player_service import PlayerService
-from persistence.data_access import GameRepository, PlayerRepository
 
 DEMO_PLAYERS = [
     ("Lukas", "Müller", "Development"),
@@ -31,11 +30,10 @@ DEMO_GAMES = [
 
 
 def insert_db_entries(session):
-    players = PlayerRepository(session)
-    player_service = PlayerService(players)
-    game_service = GameService(players, GameRepository(session))
+    player_service = PlayerService(session)
+    game_service = GameService(session)
 
-    if players.count() > 0:
+    if player_service.players.count() > 0:
         return
 
     player_ids = {}
