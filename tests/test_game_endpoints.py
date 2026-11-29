@@ -34,6 +34,13 @@ def test_ungueltiges_resultat_gibt_400(client, player_ids):
     assert "Exactly one player" in response.json()["error"]
 
 
+def test_leeres_torfeld_gibt_422(client, player_ids):
+    response = create_game(client, player_ids, None, 7)
+
+    assert response.status_code == 422
+    assert response.json() == {"error": "Please fill in all fields."}
+
+
 def test_letztes_spiel_ohne_spiele_ist_null(client):
     response = client.get("/api/games/last")
 

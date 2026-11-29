@@ -11,5 +11,4 @@ async def business_error_handler(request: Request, error: BusinessError):
 
 
 async def validation_error_handler(request: Request, error: RequestValidationError):
-    field = error.errors()[0]["loc"][-1]
-    return JSONResponse(status_code=422, content={"error": f"Invalid or missing value: {field}."})
+    return JSONResponse(status_code=422, content={"error": "Please fill in all fields."})

@@ -20,11 +20,14 @@ function sendJson(method, url, data) {
     });
 }
 
+// Picks the message to show when a request fails.
+// The server always sends {"error": "..."} for 400, 404 and 422.
+// Without it (e.g. 500 when the database is not reachable) a general message is shown.
 function errorMessage(xhr) {
     if (xhr.responseJSON && xhr.responseJSON.error) {
         return xhr.responseJSON.error;
     }
-    return "Please fill in all fields.";
+    return "Something went wrong. Please try again.";
 }
 
 function numberOrNull(value) {
