@@ -40,6 +40,10 @@ class GameRepository:
     def find(self, game_id):
         return self.session.get(Game, game_id)
 
+    def all_newest_first(self):
+        query = select(Game).order_by(Game.id.desc())
+        return list(self.session.scalars(query))
+
     def last(self):
         query = select(Game).order_by(Game.id.desc()).limit(1)
         return self.session.scalars(query).first()

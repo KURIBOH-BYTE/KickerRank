@@ -84,6 +84,17 @@ def test_letztes_spiel(session):
     assert games.last() is newest
 
 
+def test_alle_spiele_neuste_zuerst(session):
+    players = PlayerRepository(session)
+    games = GameRepository(session)
+    anna = add_player(players, "Anna", "Keller")
+    tim = add_player(players, "Tim", "Brunner")
+    oldest = add_game(games, anna, tim)
+    newest = add_game(games, tim, anna)
+
+    assert games.all_newest_first() == [newest, oldest]
+
+
 def test_letztes_spiel_ohne_spiele(session):
     assert GameRepository(session).last() is None
 

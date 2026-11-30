@@ -174,6 +174,7 @@ $("#edit-player-form").on("submit", function (event) {
             $("#update-player").prop("disabled", true);
             $("#edit-player-success").text(`${player.first_name} ${player.last_name} was updated.`);
             fetchRanking();
+            fetchGames();
             fetchAllPlayers();
             fetchLastGame();
         })
@@ -203,6 +204,7 @@ $("#game-form").on("submit", function (event) {
             $("#game-success").text(`Game saved. Elo ±${game.elo_change}`);
             renderLastGame(game);
             fetchRanking();
+            fetchGames();
         })
         .fail(function (xhr) {
             showErrors("#game-errors", [errorMessage(xhr)]);
@@ -220,6 +222,12 @@ function fetchLastGame() {
 
 function playerName(player) {
     return `${player.first_name} ${player.last_name}`;
+}
+
+function formatDate(playedAt) {
+    return new Date(playedAt).toLocaleString("de-CH", {
+        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
 }
 
 function renderLastGame(game) {
@@ -240,10 +248,7 @@ function renderLastGame(game) {
          <span class="${winnerIsA ? "" : "winner"}">${playerName(game.player_b)}</span>`
     );
 
-    const date = new Date(game.played_at).toLocaleString("de-CH", {
-        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
-    });
-    $("#last-game .last-game-info").text(`${date} · Elo ±${game.elo_change}`);
+    $("#last-game .last-game-info").text(`${formatDate(game.played_at)} · Elo ±${game.elo_change}`);
 
     $("#last-game .last-game-actions").html(
         `<button type="button" class="edit-button" id="edit-game">Edit</button>
@@ -275,6 +280,7 @@ $("#last-game").on("click", "#save-game", function () {
         .done(function (game) {
             renderLastGame(game);
             fetchRanking();
+            fetchGames();
         })
         .fail(function (xhr) {
             showErrors("#last-game-errors", [errorMessage(xhr)]);
@@ -298,6 +304,7 @@ $("#last-game").on("click", "#confirm-delete", function () {
         .done(function () {
             fetchLastGame();
             fetchRanking();
+            fetchGames();
         })
         .fail(function (xhr) {
             showErrors("#last-game-errors", [errorMessage(xhr)]);
@@ -309,9 +316,44 @@ $("#last-game").on("click", "#cancel-delete", function () {
 });
 
 
+// ---------- All games ----------
+
+function fetchGames() {
+    $.getJSON("/api/games")
+        .done(renderGames)
+        .fail(function () {
+            $("#games-table-body").html(
+                `<tr><td colspan="5">Could not load the games. Please try again later.</td></tr>`
+            );
+        });
+}
+
+function renderGames(games) {
+    const tbody = $("#games-table-body");
+    tbody.empty();
+
+    if (games.length === 0) {
+        tbody.append(`<tr><td colspan="5">No games yet.</td></tr>`);
+        return;
+    }
+
+    games.forEach((game) => {
+        const winnerIsA = game.winner_id === game.player_a.id;
+        const row = $("<tr></tr>");
+        row.append(`<td>${formatDate(game.played_at)}</td>`);
+        row.append(`<td class="${winnerIsA ? "winner" : ""}">${playerName(game.player_a)}</td>`);
+        row.append(`<td class="result">${game.goals_a} : ${game.goals_b}</td>`);
+        row.append(`<td class="${winnerIsA ? "" : "winner"}">${playerName(game.player_b)}</td>`);
+        row.append(`<td class="number">±${game.elo_change}</td>`);
+        tbody.append(row);
+    });
+}
+
+
 $(document).ready(function () {
     fetchRanking();
     fetchAllPlayers();
     fetchDepartments();
     fetchLastGame();
+    fetchGames();
 });

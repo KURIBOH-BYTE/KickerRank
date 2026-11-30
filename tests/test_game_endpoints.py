@@ -81,3 +81,19 @@ def test_unbekanntes_spiel_gibt_404(client):
 
     assert response.status_code == 404
     assert response.json() == {"error": "This game does not exist."}
+
+
+def test_alle_spiele_ohne_spiele_ist_leer(client):
+    response = client.get("/api/games")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_alle_spiele_neuste_zuerst(client, player_ids):
+    first = create_game(client, player_ids, 10, 7).json()
+    second = create_game(client, player_ids, 3, 10).json()
+
+    games = client.get("/api/games").json()
+
+    assert [game["id"] for game in games] == [second["id"], first["id"]]

@@ -64,6 +64,9 @@ class GameService:
         self.games.delete(game)
         self.session.commit()
 
+    def all_games(self):
+        return [to_game_dto(game) for game in self.games.all_newest_first()]
+
     def last_game(self):
         game = self.games.last()
         if game is None:

@@ -16,6 +16,11 @@ def create_game(message: GameCreate, service: GameService = Depends(get_game_ser
     return service.create_game(message.player_a_id, message.player_b_id, message.goals_a, message.goals_b)
 
 
+@router.get("")
+def get_games(service: GameService = Depends(get_game_service)) -> list[GameResponse]:
+    return service.all_games()
+
+
 @router.get("/last")
 def get_last_game(service: GameService = Depends(get_game_service)) -> GameResponse | None:
     return service.last_game()

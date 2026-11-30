@@ -124,6 +124,52 @@ main {
   background: #ffcc80;
 }
 
+/* All games table */
+
+.games-scroll {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+#games-table {
+  width: 100%;
+  border-spacing: 0 0.5rem;
+}
+
+#games-table th {
+  position: sticky;
+  top: 0;
+  padding: 0 0.75rem;
+  background: #f4f5f4;
+  text-align: left;
+  font-size: 0.85rem;
+  color: #6b6b6b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#games-table td {
+  padding: 0.6rem 0.75rem;
+  background: white;
+}
+
+#games-table td:first-child {
+  border-radius: 8px 0 0 8px;
+  color: #6b6b6b;
+}
+
+#games-table td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+#games-table .result {
+  text-align: center;
+}
+
+#games-table .number {
+  text-align: right;
+}
+
 /* New game form */
 
 #game-form {
@@ -249,7 +295,8 @@ h3 {
   font-size: 1.3rem;
 }
 
-.last-game-result .winner {
+.last-game-result .winner,
+#games-table .winner {
   font-weight: bold;
   color: #1b5e20;
 }
