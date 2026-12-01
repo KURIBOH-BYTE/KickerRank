@@ -1,8 +1,5 @@
 # KickerRank
 
-Web-App für Tischkicker-Spiele (1 gegen 1) im Büro mit einer Elo-Rangliste wie im Schach.
-
-Projektarbeit im Modul *Webbasierte Anwendungen*, FHNW, HS2026. Dieses README beschreibt nur, wie man die App einrichtet, startet und testet. Szenario, Architektur, Datenmodell, Regeln und Reflexion stehen in der separaten Projektbeschreibung.
 
 ## Voraussetzungen
 
@@ -66,8 +63,4 @@ Alle automatischen Tests liegen im Ordner `tests/`. pytest findet jede Datei und
 
 Die Oberfläche wird zusätzlich von Hand getestet, die Testfälle stehen in `tests/manuelle_tests.md`.
 
-## Entwickler
 
-- Roy Flückiger
-- Fabrice Balzan
-- Ryan Wolf
