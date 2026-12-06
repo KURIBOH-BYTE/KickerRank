@@ -306,7 +306,7 @@ button:disabled {
 /* Narrow screens: players stacked, "vs" centered between them */
 
 @media (max-width: 600px) {
-  /* Rangliste auf dem Handy: Abteilung ausblenden, kompaktere Zellen */
+  /* Ranking on phones: hide department, more compact cells */
   #ranking-table th[data-key="department"],
   #ranking-table td:nth-child(4) {
     display: none;
@@ -324,11 +324,11 @@ button:disabled {
 
   #ranking-table td:nth-child(2),
   #ranking-table td:nth-child(3) {
-    overflow-wrap: anywhere;          /* lange Namen umbrechen statt Tabelle verbreitern */
+    overflow-wrap: anywhere;          /* wrap long names instead of widening the table */
   }
 
   #ranking-table td.number {
-    white-space: nowrap;              /* Elo und Spiele nie umbrechen */
+    white-space: nowrap;              /* never wrap Elo and games */
   }
 
   #ranking-table th {
