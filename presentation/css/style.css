@@ -59,6 +59,11 @@ main {
 
 /* Ranking table */
 
+/* On narrow screens only the table scrolls sideways, not the whole page */
+.table-scroll {
+  overflow-x: auto;
+}
+
 #ranking-table {
   width: 100%;
   border-spacing: 0 0.5rem;
