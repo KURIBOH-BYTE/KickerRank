@@ -306,6 +306,40 @@ button:disabled {
 /* Narrow screens: players stacked, "vs" centered between them */
 
 @media (max-width: 600px) {
+  /* Rangliste auf dem Handy: Abteilung ausblenden, kompaktere Zellen */
+  #ranking-table th[data-key="department"],
+  #ranking-table td:nth-child(4) {
+    display: none;
+  }
+
+  #ranking-table th,
+  #ranking-table td {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+
+  #ranking-table td {
+    font-size: 0.85rem;
+  }
+
+  #ranking-table td:nth-child(2),
+  #ranking-table td:nth-child(3) {
+    overflow-wrap: anywhere;          /* lange Namen umbrechen statt Tabelle verbreitern */
+  }
+
+  #ranking-table td.number {
+    white-space: nowrap;              /* Elo und Spiele nie umbrechen */
+  }
+
+  #ranking-table th {
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  #ranking-table td:first-child {
+    width: 2rem;
+  }
+
   .match {
     flex-direction: column;
     align-items: stretch;
