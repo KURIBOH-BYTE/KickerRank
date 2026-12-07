@@ -10,6 +10,12 @@
 
 ## Einrichten (einmalig)
 
+Alle Befehle im Projektordner `KickerRank` ausführen:
+
+```bash
+cd KickerRank
+```
+
 **1. Datenbank und Benutzer anlegen** (als `root`)
 
 ```bash
@@ -21,7 +27,6 @@ Oder `docs/setup.sql` in MySQL Workbench öffnen und ausführen. Das Skript legt
 **2. Abhängigkeiten installieren**
 
 ```bash
-cd KickerRank
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
